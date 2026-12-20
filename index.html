@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes emails non lus</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2f5bea">
+<style>
+  :root{
+    --bg:#f4f5f8; --card:#ffffff; --text:#1d2433; --muted:#6b7385; --line:#e6e8ee;
+    --accent:#2f5bea; --yahoo:#6001d2; --gmail:#d93025; --outlook:#0a66c2;
+    --yahoo-bg:#f1e8fd; --gmail-bg:#fde9e7; --outlook-bg:#e5f0fb;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 8px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#11141b; --card:#1a1f29; --text:#e8ebf2; --muted:#9aa3b5; --line:#2a303c;
+      --yahoo-bg:#2b1d45; --gmail-bg:#3a1f1d; --outlook-bg:#17293d; --accent:#6f8dff;
+      --yahoo:#b58cff; --gmail:#ff7b70; --outlook:#5aa9f5; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.45}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:24px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px;
+    font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-family:inherit}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.small{padding:6px 11px;font-size:13px}
+  .btn.danger{color:var(--gmail)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border-top:4px solid var(--accent)}
+  .stat .n{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat .l{color:var(--muted);font-size:13px;margin-top:4px}
+  .stat.total{border-top-color:var(--text)}
+  .stat.yahoo{border-top-color:var(--yahoo)} .stat.gmail{border-top-color:var(--gmail)} .stat.outlook{border-top-color:var(--outlook)}
+
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:12px;box-shadow:var(--shadow)}
+  .tab{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;
+    font-family:inherit;display:flex;align-items:center;gap:7px}
+  .tab .dot{width:8px;height:8px;border-radius:50%}
+  .tab.active{background:var(--bg);color:var(--text);font-weight:600}
+  .tab .c{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .search{flex:1;min-width:220px;position:relative}
+  .search input{width:100%;padding:11px 14px 11px 38px;border:1px solid var(--line);border-radius:12px;font-size:15px;
+    background:var(--card);color:var(--text);font-family:inherit}
+  .search input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+  .mail{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:grid;
+    grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:start;transition:opacity .25s, transform .25s}
+  .mail.leaving{opacity:0;transform:translateX(30px)}
+  .badge{display:inline-block;min-width:76px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .badge.yahoo{background:var(--yahoo-bg);color:var(--yahoo)}
+  .badge.gmail{background:var(--gmail-bg);color:var(--gmail)}
+  .badge.outlook{background:var(--outlook-bg);color:var(--outlook)}
+  .mail .from{font-weight:600;font-size:14px}
+  .mail .subject{font-size:15px;margin-top:1px}
+  .mail .preview{color:var(--muted);font-size:13.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mail .date{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
+  .mail .actions{grid-column:2 / 4;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .flags{display:flex;gap:6px;flex-wrap:wrap;margin-right:6px;padding-right:12px;border-right:1px solid var(--line)}
+  .flag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;user-select:none;color:var(--muted)}
+  .flag input{margin:0;accent-color:var(--accent);cursor:pointer}
+  .flag:has(input:checked){color:var(--text);border-color:var(--accent);background:var(--outlook-bg)}
+  .flag.trash:has(input:checked),.flag.spam:has(input:checked){border-color:var(--gmail);background:var(--gmail-bg)}
+  .mail.flagged{outline:2px solid var(--accent);outline-offset:-2px}
+  .applybar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--card);box-shadow:0 10px 40px rgba(0,0,0,.25);
+    border-radius:14px;padding:10px 12px 10px 18px;display:flex;gap:10px;align-items:center;transition:transform .25s;z-index:15;font-size:14px;max-width:calc(100% - 24px);flex-wrap:wrap}
+  .applybar.show{transform:translateX(-50%) translateY(0)}
+  .modal .check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px;font-size:13.5px;color:var(--muted)}
+  mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
+
+  .empty{text-align:center;color:var(--muted);padding:50px 20px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .empty .big{font-size:40px;margin-bottom:6px}
+  .banner{background:var(--outlook-bg);color:var(--text);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:16px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .banner.error{background:var(--gmail-bg)}
+  .banner span{flex:1}
+
+  /* Panneau paramètres */
+  .overlay{position:fixed;inset:0;background:rgba(10,14,25,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .overlay.open{display:flex}
+  .modal{background:var(--card);border-radius:16px;max-width:560px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+  .modal h2{margin:0 0 6px;font-size:20px}
+  .modal p{color:var(--muted);font-size:14px;margin:6px 0 14px}
+  .modal label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+  .modal input[type=url]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:var(--bg);color:var(--text);font-family:inherit}
+  .modal .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .modal .hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .modal code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:12.5px}
+  .modal hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--card);
+    padding:10px 16px;border-radius:10px;font-size:14px;transition:transform .25s;z-index:20;display:flex;gap:12px;align-items:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast button{background:none;border:0;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit}
+
+  @media (max-width:700px){
+    .flags{border-right:0;padding-right:0}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .mail{grid-template-columns:1fr}
+    .mail .date{text-align:left}
+    .mail .actions{grid-column:1}
+    .tabs{width:100%;overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📬 Mes emails non lus</h1>
+      <div class="sub" id="sourceInfo">Chargement…</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="refreshBtn" title="Recharger les emails">⟳ Actualiser</button>
+      <button class="btn primary" id="settingsBtn">⚙️ Paramètres / Source de données</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat total"><div class="n" id="cTotal">0</div><div class="l">Non lus au total</div></div>
+    <div class="stat yahoo"><div class="n" id="cYahoo">0</div><div class="l">Yahoo Mail</div></div>
+    <div class="stat gmail"><div class="n" id="cGmail">0</div><div class="l">Gmail</div></div>
+    <div class="stat outlook"><div class="n" id="cOutlook">0</div><div class="l">Outlook</div></div>
+  </section>
+
+  <div id="banner"></div>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-filter="all">Tout <span class="c" id="tAll">0</span></button>
+      <button class="tab" data-filter="yahoo"><span class="dot" style="background:var(--yahoo)"></span>Yahoo <span class="c" id="tYahoo">0</span></button>
+      <button class="tab" data-filter="gmail"><span class="dot" style="background:var(--gmail)"></span>Gmail <span class="c" id="tGmail">0</span></button>
+      <button class="tab" data-filter="outlook"><span class="dot" style="background:var(--outlook)"></span>Outlook <span class="c" id="tOutlook">0</span></button>
+    </div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="search" placeholder="Rechercher un expéditeur, un objet, un mot…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<!-- Panneau Paramètres -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-labelledby="mTitle">
+    <h2 id="mTitle">⚙️ Source de données</h2>
+    <p>Collez ici le lien de votre Google Sheet <strong>publié sur le web au format CSV</strong>. Vos vrais emails remplaceront les emails de démonstration.</p>
+    <label for="csvUrl">Lien CSV du Google Sheet</label>
+    <input type="url" id="csvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=0&single=true&output=csv">
+    <div class="hint">Colonnes attendues (ligne 1) : <code>Boite</code>, <code>Expediteur</code>, <code>Objet</code>, <code>Date</code>, <code>Extrait</code>, <code>ID</code> — et en option <code>Lien</code>.</div>
+    <div class="row">
+      <button class="btn primary" id="saveBtn">💾 Enregistrer et actualiser</button>
+      <button class="btn" id="demoBtn">🎭 Revenir au mode démo</button>
+    </div>
+    <hr>
+    <label for="hookUrl">Webhook du scénario Make principal</label>
+    <input type="url" id="hookUrl" placeholder="https://hook.eu1.make.com/xxxxxxxxxxxx">
+    <div class="hint">Sert à relever Gmail et Outlook et à exécuter les actions Lu / Corbeille / Spam.</div>
+    <label class="check"><input type="checkbox" id="pingRefresh"> <span>Demander à Make de relever Gmail et Outlook (bouton « Actualiser » et relève automatique ci-dessous)</span></label>
+    <div class="row"><button class="btn small" id="testHookBtn">📡 Tester le webhook</button></div>
+    <hr>
+    <label for="pingEvery">Relève automatique de Gmail et Outlook</label>
+    <div class="row" style="margin-top:0">
+      <select id="pingEvery" class="btn">
+        <option value="0">Jamais (bouton « Actualiser » uniquement)</option>
+        <option value="60">Au plus 1 fois par heure</option>
+        <option value="120">Au plus toutes les 2 heures</option>
+        <option value="240">Au plus toutes les 4 heures</option>
+        <option value="480">Au plus toutes les 8 heures</option>
+      </select>
+    </div>
+    <div class="hint">Elle n'a lieu que lorsque cette page est ouverte. Chaque relève consomme environ 8 à 20 opérations Make (plan gratuit : environ 1 000 par mois).</div>
+    <hr>
+    <label>Rechargement de l'affichage</label>
+    <div class="row" style="margin-top:0">
+      <select id="autoRefresh" class="btn">
+        <option value="0">Désactivé</option>
+        <option value="5">Toutes les 5 minutes</option>
+        <option value="15">Toutes les 15 minutes</option>
+        <option value="60">Toutes les heures</option>
+      </select>
+    </div>
+    <hr>
+    <label>Emails marqués comme traités</label>
+    <p style="margin-top:0" id="doneInfo"></p>
+    <div class="row" style="margin-top:0">
+      <button class="btn danger" id="resetDoneBtn">↺ Réafficher tous les emails traités</button>
+      <button class="btn" id="closeBtn" style="margin-left:auto">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="applybar" id="applybar">
+  <span id="applyInfo"></span>
+  <button class="btn small" id="clearFlagsBtn">Tout décocher</button>
+  <button class="btn small primary" id="applyBtn">Appliquer</button>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undoBtn">Annuler</button></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Stockage local ----------
+  const KEY_URL = "dashEmails.csvUrl";
+  const KEY_DONE = "dashEmails.done";
+  const KEY_AUTO = "dashEmails.autoRefresh";
+  const KEY_HOOK = "dashEmails.webhookUrl";
+  const KEY_PING = "dashEmails.pingRefresh";
+  const KEY_PING_EVERY = "dashEmails.pingEvery";
+  const KEY_LAST_PING = "dashEmails.lastPing";
+  const MANUAL_GAP_MIN = 10; // anti-clic répété : 10 min mini entre deux relèves manuelles
+  const store = {
+    get(k, def){ try{ const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); }catch(e){ return def; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+
+  let emails = [];
+  let done = new Set(store.get(KEY_DONE, []));
+  let filter = "all";
+  let query = "";
+  let mode = "demo";
+  let lastUndo = null;
+  let autoTimer = null;
+  const flags = new Map(); // clé -> {lu, corbeille, spam}
+  const ACTION_LABELS = { lu:"Lu", corbeille:"Corbeille", spam:"Spam" };
+
+  const $ = id => document.getElementById(id);
+  const LABELS = { yahoo:"Yahoo", gmail:"Gmail", outlook:"Outlook" };
+
+  // ---------- Emails de démonstration ----------
+  function demoEmails(){
+    const now = Date.now(), h = 3600e3;
+    return [
+      { box:"gmail", from:"Banque Populaire", subject:"Votre relevé de compte de décembre est disponible",
+        date:new Date(now - 0.4*h), preview:"Bonjour, votre relevé mensuel est désormais consultable dans votre espace client. Pour rappel, aucun email ne vous demandera vos identifiants.", id:"demo-g1" },
+      { box:"outlook", from:"Claire Martin", subject:"Réunion de lancement – projet Horizon jeudi 10h",
+        date:new Date(now - 1.5*h), preview:"Salut, je te confirme la réunion de jeudi à 10h en salle Atlas. Peux-tu préparer un point rapide sur le budget et le planning ?", id:"demo-o1" },
+      { box:"yahoo", from:"SNCF Connect", subject:"Votre e-billet Paris → Lyon du 23 décembre",
+        date:new Date(now - 3.2*h), preview:"Bon voyage ! Retrouvez ci-dessous votre e-billet. Départ 08h04 de Paris Gare de Lyon, voiture 14, place 62.", id:"demo-y1" },
+      { box:"gmail", from:"Thomas Dubois", subject:"Photos du week-end 📸",
+        date:new Date(now - 20*h), preview:"Coucou ! Voici le lien vers l'album partagé avec toutes les photos de samedi. Dis-moi lesquelles tu veux faire imprimer.", id:"demo-g2" },
+      { box:"outlook", from:"Service RH", subject:"Rappel : posez vos congés avant le 31 décembre",
+        date:new Date(now - 26*h), preview:"Il vous reste 4 jours de congés à poser sur l'année en cours. Merci de faire votre demande via le portail RH avant la fin du mois.", id:"demo-o2" },
+      { box:"yahoo", from:"Amazon.fr", subject:"Votre colis a été expédié",
+        date:new Date(now - 50*h), preview:"Bonne nouvelle ! Votre commande n°402-1234567 a été expédiée et sera livrée lundi. Suivez votre colis depuis votre compte.", id:"demo-y2" }
+    ];
+  }
+
+  // ---------- Lecture du CSV ----------
+  function parseCSV(text){
+    const rows = []; let row = [], field = "", q = false;
+    text = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < text.length; i++){
+      const c = text[i];
+      if (q){
+        if (c === '"'){ if (text[i+1] === '"'){ field += '"'; i++; } else q = false; }
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ','){ row.push(field); field = ""; }
+      else if (c === '\n' || c === '\r'){
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += c;
+    }
+    if (field !== "" || row.length){ row.push(field); rows.push(row); }
+    return rows.filter(r => r.some(v => v.trim() !== ""));
+  }
+
+  const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+
+  function detectBox(v){
+    const s = norm(v);
+    if (s.includes("yahoo") || s.includes("ymail")) return "yahoo";
+    if (s.includes("gmail") || s.includes("google")) return "gmail";
+    if (s.includes("outlook") || s.includes("hotmail") || s.includes("live") || s.includes("microsoft") || s.includes("office") || s.includes("msn")) return "outlook";
+    return null;
+  }
+
+  function parseDate(v){
+    v = String(v||"").trim();
+    if (!v) return null;
+    let m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T,]+(\d{1,2})[:h](\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+    m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+    const d = new Date(v);
+    return isNaN(d) ? null : d;
+  }
+
+  function rowsToEmails(rows){
+    if (!rows.length) return [];
+    const head = rows[0].map(norm);
+    const find = (...names) => head.findIndex(h => names.includes(h));
+    const ix = {
+      box: find("boite","boitemail","mailbox","box","source","compte"),
+      from: find("expediteur","de","from","sender"),
+      subject: find("objet","sujet","subject"),
+      date: find("date","recu","receivedat","datetime"),
+      preview: find("extrait","apercu","preview","snippet","resume"),
+      id: find("id","messageid","identifiant"),
+      link: find("lien","link","url","weblink")
+    };
+    if (ix.box < 0 || ix.subject < 0) throw new Error("Colonnes « Boite » et « Objet » introuvables en ligne 1 du Google Sheet.");
+    const seen = new Set(), out = [];
+    rows.slice(1).forEach((r, n) => {
+      const get = i => i >= 0 ? (r[i]||"").trim() : "";
+      const box = detectBox(get(ix.box));
+      if (!box) return;
+      const id = get(ix.id) || (box + "|" + get(ix.from) + "|" + get(ix.subject) + "|" + get(ix.date));
+      const key = box + "|" + id;
+      if (seen.has(key)) return; // anti-doublon
+      seen.add(key);
+      out.push({ box, from:get(ix.from) || "(expéditeur inconnu)", subject:get(ix.subject) || "(sans objet)",
+        date:parseDate(get(ix.date)), rawDate:get(ix.date), preview:get(ix.preview), id, link:get(ix.link) });
+    });
+    return out;
+  }
+
+  // ---------- Liens vers la messagerie ----------
+  function openLink(e){
+    if (/^https?:\/\//i.test(e.link)) return e.link;
+    const real = e.id && !String(e.id).startsWith("demo-") && !String(e.id).includes("|");
+    if (e.box === "gmail") return real ? "https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(e.id) : "https://mail.google.com/mail/u/0/#inbox";
+    if (e.box === "outlook") return real ? "https://outlook.live.com/mail/0/deeplink/read/" + encodeURIComponent(e.id) : "https://outlook.live.com/mail/0/inbox";
+    return "https://mail.yahoo.com/d/folders/1";
+  }
+
+  // ---------- Affichage ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function hl(text){
+    const safe = esc(text);
+    if (!query) return safe;
+    const re = new RegExp("(" + esc(query).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+    return safe.replace(re, "<mark>$1</mark>");
+  }
+
+  function fmtDate(d, raw){
+    if (!d) return esc(raw || "");
+    const now = new Date();
+    const time = d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    const sameDay = (a,b) => a.toDateString() === b.toDateString();
+    const y = new Date(now); y.setDate(now.getDate()-1);
+    if (sameDay(d, now)) return "Aujourd'hui, " + time;
+    if (sameDay(d, y)) return "Hier, " + time;
+    const opts = {day:"numeric", month:"short"};
+    if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+    return d.toLocaleDateString("fr-FR", opts) + ", " + time;
+  }
+
+  const doneKey = e => e.box + "|" + e.id;
+  const visible = () => emails.filter(e => !done.has(doneKey(e)));
+
+  function render(){
+    const vis = visible();
+    const count = b => vis.filter(e => e.box === b).length;
+    $("cTotal").textContent = $("tAll").textContent = vis.length;
+    $("cYahoo").textContent = $("tYahoo").textContent = count("yahoo");
+    $("cGmail").textContent = $("tGmail").textContent = count("gmail");
+    $("cOutlook").textContent = $("tOutlook").textContent = count("outlook");
+    document.title = (vis.length ? "(" + vis.length + ") " : "") + "Mes emails non lus";
+
+    const q = query.toLowerCase();
+    const list = vis
+      .filter(e => filter === "all" || e.box === filter)
+      .filter(e => !q || [e.from, e.subject, e.preview, LABELS[e.box]].join(" ").toLowerCase().includes(q))
+      .sort((a,b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
+
+    const el = $("list");
+    if (!list.length){
+      el.innerHTML = '<div class="empty"><div class="big">' + (q ? "🔎" : "🎉") + '</div>' +
+        (q ? "Aucun email ne correspond à « " + esc(query) + " »." : "Aucun email non lu ici. Bravo, boîte à zéro !") + '</div>';
+      return;
+    }
+    el.innerHTML = list.map(e => `
+      <article class="mail${hasFlags(doneKey(e)) ? " flagged" : ""}" data-key="${esc(doneKey(e))}">
+        <span class="badge ${e.box}">${LABELS[e.box]}</span>
+        <div>
+          <div class="from">${hl(e.from)}</div>
+          <div class="subject">${hl(e.subject)}</div>
+          ${e.preview ? `<div class="preview">${hl(e.preview)}</div>` : ""}
+        </div>
+        <div class="date">${fmtDate(e.date, e.rawDate)}</div>
+        <div class="actions">
+          <div class="flags">
+            ${["lu","corbeille","spam"].map(a => `<label class="flag ${a === "corbeille" ? "trash" : a}" title="${a === "lu" ? "Marquer comme lu dans la messagerie" : a === "corbeille" ? "Envoyer vers la corbeille" : "Envoyer vers les indésirables (spam)"}">
+              <input type="checkbox" data-flag="${a}" data-key="${esc(doneKey(e))}" ${(flags.get(doneKey(e))||{})[a] ? "checked" : ""}>${a === "lu" ? "👁 Lu" : a === "corbeille" ? "🗑 Corbeille" : "⚠ Spam"}</label>`).join("")}
+          </div>
+          <button class="btn small" data-done="${esc(doneKey(e))}">✓ Marquer comme traité</button>
+          <a class="btn small" href="${esc(openLink(e))}" target="_blank" rel="noopener">↗ Ouvrir dans ${LABELS[e.box]}</a>
+        </div>
+      </article>`).join("");
+  }
+
+  function setBanner(html, isError){
+    $("banner").innerHTML = html ? `<div class="banner${isError ? " error" : ""}">${html}</div>` : "";
+    const b = $("banner").querySelector("[data-open-settings]");
+    if (b) b.onclick = openSettings;
+  }
+
+  // ---------- Chargement des données ----------
+  async function load(){
+    const url = store.get(KEY_URL, "");
+    if (!url){
+      mode = "demo";
+      emails = demoEmails();
+      $("sourceInfo").textContent = "Mode démo · 6 emails fictifs";
+      setBanner('🎭 <span><strong>Mode démo :</strong> ces emails sont fictifs. Connectez vos vraies boîtes via un Google Sheet.</span><button class="btn small" data-open-settings>Connecter mes boîtes</button>');
+      render();
+      return;
+    }
+    mode = "sheet";
+    $("sourceInfo").textContent = "Actualisation en cours…";
+    $("refreshBtn").disabled = true;
+    try{
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(url + sep + "_t=" + Date.now(), {cache:"no-store"});
+      if (!res.ok) throw new Error("Le Google Sheet a répondu « " + res.status + " ». Vérifiez qu'il est bien publié sur le web.");
+      const text = await res.text();
+      if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("Ce lien renvoie une page web et non un CSV. Choisissez bien le format « Valeurs séparées par des virgules (.csv) » lors de la publication.");
+      emails = rowsToEmails(parseCSV(text));
+      const hm = t => new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+      const lp = store.get(KEY_LAST_PING, 0);
+      $("sourceInfo").textContent = "Google Sheet · affiché à " + hm(Date.now()) +
+        (lp && store.get(KEY_HOOK, "") && store.get(KEY_PING, true) ? " · dernière relève Make à " + hm(lp) : "");
+      setBanner("");
+    }catch(err){
+      const msg = err instanceof TypeError ? "Impossible de joindre le Google Sheet (connexion internet ou lien incorrect)." : err.message;
+      $("sourceInfo").textContent = "Erreur de chargement";
+      setBanner('⚠️ <span>' + esc(msg) + '</span><button class="btn small" data-open-settings>Vérifier le lien</button>', true);
+    }finally{
+      $("refreshBtn").disabled = false;
+      render();
+    }
+  }
+
+  function setupAuto(){
+    clearInterval(autoTimer);
+    const min = +store.get(KEY_AUTO, 0);
+    if (min > 0) autoTimer = setInterval(load, min * 60e3);
+  }
+
+  // ---------- Relève Make (Gmail + Outlook à la demande) ----------
+  let followUps = [];
+  const pingEnabled = () => mode === "sheet" && !!store.get(KEY_HOOK, "") && !!store.get(KEY_PING, true);
+  const minutesSincePing = () => { const t = store.get(KEY_LAST_PING, 0); return t ? (Date.now() - t) / 60e3 : Infinity; };
+
+  async function requestReleve(manual){
+    if (!pingEnabled()) return false;
+    const since = minutesSincePing();
+    const gap = manual ? MANUAL_GAP_MIN : +store.get(KEY_PING_EVERY, 120);
+    if (!manual && gap <= 0) return false;
+    if (since < gap){
+      if (manual) toast("Relève Make déjà demandée il y a " + Math.max(1, Math.round(since)) + " min. Affichage rechargé.");
+      return false;
+    }
+    try{ await sendToMake({ action:"actualiser" }); }
+    catch(e){ if (manual) toast("⚠️ Impossible de joindre Make : vérifiez votre connexion internet."); return false; }
+    store.set(KEY_LAST_PING, Date.now());
+    $("sourceInfo").textContent = $("sourceInfo").textContent.replace(/ · dernière relève Make à .*$/, "") +
+      " · relève Make demandée à " + new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    // Make écrit dans le Sheet en ~1 min, Google republie le CSV en ~5 min : on recharge à +2 et +6 min.
+    followUps.forEach(clearTimeout);
+    followUps = [setTimeout(load, 120e3), setTimeout(load, 360e3)];
+    toast(manual ? "Relève demandée à Make : vos nouveaux emails apparaîtront d'ici 2 à 6 minutes."
+                 : "Relève automatique demandée à Make.");
+    return true;
+  }
+  setInterval(() => requestReleve(false), 5 * 60e3);
+
+  // ---------- Marquer comme traité ----------
+  let toastTimer;
+  function toast(msg, undo){
+    $("toastMsg").textContent = msg;
+    $("undoBtn").style.display = undo ? "" : "none";
+    lastUndo = undo || null;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 5000);
+  }
+
+  $("list").addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-done]");
+    if (!btn) return;
+    const key = btn.getAttribute("data-done");
+    const card = btn.closest(".mail");
+    card.classList.add("leaving");
+    setTimeout(() => {
+      done.add(key); store.set(KEY_DONE, [...done]); render();
+      toast("Email marqué comme traité", () => { done.delete(key); store.set(KEY_DONE, [...done]); render(); });
+    }, 220);
+  });
+  $("undoBtn").onclick = () => { if (lastUndo) lastUndo(); $("toast").classList.remove("show"); };
+
+  // ---------- Cases Lu / Corbeille / Spam ----------
+  function hasFlags(key){ const f = flags.get(key); return !!(f && (f.lu || f.corbeille || f.spam)); }
+  function countActions(){ let n = 0; flags.forEach(f => { n += (f.lu?1:0) + (f.corbeille?1:0) + (f.spam?1:0); }); return n; }
+  function updateBar(){
+    const n = countActions(), m = [...flags.keys()].filter(hasFlags).length;
+    $("applyInfo").textContent = n + " action" + (n>1?"s":"") + " sur " + m + " email" + (m>1?"s":"");
+    $("applybar").classList.toggle("show", n > 0);
+  }
+
+  $("list").addEventListener("change", ev => {
+    const cb = ev.target.closest("[data-flag]");
+    if (!cb) return;
+    const key = cb.dataset.key, a = cb.dataset.flag;
+    const f = Object.assign({lu:false, corbeille:false, spam:false}, flags.get(key));
+    f[a] = cb.checked;
+    // Corbeille et Spam s'excluent mutuellement
+    if (cb.checked && a === "corbeille") f.spam = false;
+    if (cb.checked && a === "spam") f.corbeille = false;
+    if (hasFlags(key) || f.lu || f.corbeille || f.spam) flags.set(key, f);
+    if (!(f.lu || f.corbeille || f.spam)) flags.delete(key);
+    const card = cb.closest(".mail");
+    card.querySelectorAll("[data-flag]").forEach(x => x.checked = !!f[x.dataset.flag]);
+    card.classList.toggle("flagged", hasFlags(key));
+    updateBar();
+  });
+
+  $("clearFlagsBtn").onclick = () => { flags.clear(); updateBar(); render(); };
+
+  async function sendToMake(fields){
+    const url = store.get(KEY_HOOK, "");
+    // Requête « simple » (formulaire) : Make la reçoit même depuis un fichier ouvert en local.
+    await fetch(url, { method:"POST", mode:"no-cors", body:new URLSearchParams(fields) });
+  }
+
+  $("applyBtn").onclick = async () => {
+    const jobs = [];
+    flags.forEach((f, key) => {
+      const e = emails.find(x => doneKey(x) === key);
+      if (!e) return;
+      ["lu","corbeille","spam"].forEach(a => { if (f[a]) jobs.push({ e, key, action:a }); });
+    });
+    if (!jobs.length) return;
+    const n = jobs.length;
+    const summary = ["lu","corbeille","spam"].map(a => {
+      const c = jobs.filter(j => j.action === a).length;
+      return c ? "• " + ACTION_LABELS[a] + " : " + c : "";
+    }).filter(Boolean).join("\n");
+
+    if (mode === "demo"){
+      if (!confirm("Mode démo : les actions sont simulées.\n\n" + summary)) return;
+    } else {
+      if (!store.get(KEY_HOOK, "")){
+        alert("Pour agir sur vos vraies boîtes, collez d'abord l'adresse du webhook Make dans Paramètres (voir le guide, étape 7).");
+        openSettings(); return;
+      }
+      if (!confirm("Appliquer ces " + n + " action(s) dans vos vraies messageries ?\n\n" + summary)) return;
+    }
+
+    $("applyBtn").disabled = true;
+    const sentKeys = new Set();
+    let failed = 0;
+    for (const j of jobs){
+      try{
+        if (mode !== "demo"){
+          await sendToMake({ action:j.action, boite:LABELS[j.e.box], id:j.e.id, expediteur:j.e.from, objet:j.e.subject });
+        }
+        sentKeys.add(j.key);
+      }catch(err){ failed++; sentKeys.delete(j.key); }
+    }
+    $("applyBtn").disabled = false;
+    sentKeys.forEach(k => { done.add(k); flags.delete(k); });
+    store.set(KEY_DONE, [...done]);
+    updateBar(); render();
+    if (failed) toast("⚠️ " + failed + " action(s) non envoyée(s) : vérifiez votre connexion internet.");
+    else toast(mode === "demo" ? "Démo : " + n + " action(s) simulée(s)" : n + " action(s) envoyée(s) à Make ✓");
+  };
+
+  // ---------- Filtres et recherche ----------
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active"); filter = t.dataset.filter; render();
+  });
+  $("search").addEventListener("input", e => { query = e.target.value.trim(); render(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement.tagName !== "INPUT"){ e.preventDefault(); $("search").focus(); }
+    if (e.key === "Escape") closeSettings();
+  });
+
+  // ---------- Paramètres ----------
+  function openSettings(){
+    $("csvUrl").value = store.get(KEY_URL, "");
+    $("autoRefresh").value = String(store.get(KEY_AUTO, 0));
+    $("hookUrl").value = store.get(KEY_HOOK, "");
+    $("pingRefresh").checked = !!store.get(KEY_PING, true);
+    $("pingEvery").value = String(store.get(KEY_PING_EVERY, 120));
+    $("doneInfo").textContent = done.size ? done.size + " email(s) masqué(s) sur cet ordinateur." : "Aucun email masqué pour le moment.";
+    $("overlay").classList.add("open");
+    setTimeout(() => $("csvUrl").focus(), 50);
+  }
+  function closeSettings(){ $("overlay").classList.remove("open"); }
+
+  $("settingsBtn").onclick = openSettings;
+  $("closeBtn").onclick = closeSettings;
+  $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeSettings(); });
+  $("refreshBtn").onclick = async () => { await load(); requestReleve(true); };
+
+  $("saveBtn").onclick = () => {
+    const url = $("csvUrl").value.trim();
+    if (url && !/^https:\/\/docs\.google\.com\/spreadsheets\//i.test(url) && !confirm("Ce lien ne ressemble pas à un Google Sheet publié. L'utiliser quand même ?")) return;
+    if (url && /\/edit/.test(url) && !/output=csv/.test(url)){
+      alert("Il s'agit du lien d'édition du Google Sheet.\n\nUtilisez plutôt : Fichier → Partager → Publier sur le web → format « .csv », puis copiez le lien obtenu.");
+      return;
+    }
+    const hook = $("hookUrl").value.trim();
+    if (hook && !/^https:\/\/hook\.[a-z0-9.]*make\.com\//i.test(hook) && !confirm("L'adresse du webhook ne ressemble pas à un webhook Make (https://hook.….make.com/…). L'utiliser quand même ?")) return;
+    store.set(KEY_URL, url);
+    store.set(KEY_HOOK, hook);
+    store.set(KEY_PING, $("pingRefresh").checked);
+    store.set(KEY_PING_EVERY, +$("pingEvery").value);
+    store.set(KEY_AUTO, +$("autoRefresh").value);
+    setupAuto(); closeSettings(); load().then(() => requestReleve(false));
+    toast(url ? "Source enregistrée, chargement de vos emails…" : "Mode démo activé");
+  };
+  $("testHookBtn").onclick = async () => {
+    const hook = $("hookUrl").value.trim();
+    if (!hook){ alert("Collez d'abord l'adresse du webhook Make."); return; }
+    store.set(KEY_HOOK, hook);
+    try{ await sendToMake({ action:"test", boite:"Test", id:"test", expediteur:"Tableau de bord", objet:"Test de connexion" });
+      toast("Test envoyé : vérifiez dans Make que le webhook l'a bien reçu.");
+    }catch(e){ alert("Envoi impossible : vérifiez l'adresse du webhook et votre connexion internet."); }
+  };
+  $("demoBtn").onclick = () => { store.set(KEY_URL, ""); closeSettings(); load(); toast("Mode démo activé"); };
+  $("resetDoneBtn").onclick = () => {
+    if (!done.size) return;
+    if (!confirm("Réafficher les " + done.size + " email(s) marqué(s) comme traité(s) ?")) return;
+    done = new Set(); store.set(KEY_DONE, []); render(); openSettings();
+  };
+
+  setupAuto();
+  load().then(() => requestReleve(false)); // relève automatique à l'ouverture si la dernière est ancienne
+})();
+</script>
+</body>
+</html>
