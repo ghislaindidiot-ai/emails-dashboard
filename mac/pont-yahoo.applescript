@@ -93,7 +93,7 @@ on faireActions()
 	if (count of lignes) < 2 or item 1 of lignes is not "OK" then return
 	set c to my compteYahoo()
 	set ib to my boiteReception(c)
-	set spam to my trouverBoite(c, {"Bulk", "Bulk Mail", "Spam", "Junk", "Courrier indésirable", "Indésirables"})
+	set spam to my trouverBoite(c, {"Bulk", "Bulk Mail", "Indésirables", "Spam", "Courrier indésirable"})
 	repeat with i from 2 to count of lignes
 		set l to item i of lignes
 		if l contains tab then
