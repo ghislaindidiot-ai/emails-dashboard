@@ -76,8 +76,11 @@ on boiteReception(c)
 end boiteReception
 
 on nettoyer(t)
+	-- remplace tous les retours à la ligne (y compris CR+LF) et caractères invisibles par des espaces
 	set t to t as text
-	set AppleScript's text item delimiters to {tab, return, linefeed, character id 8232, character id 8233}
+	set AppleScript's text item delimiters to " "
+	set t to (paragraphs of t) as text
+	set AppleScript's text item delimiters to {tab, linefeed, return, character id 65532, character id 8203, character id 8204, character id 8205, character id 160, character id 133, character id 11, character id 12}
 	set morceaux to text items of t
 	set AppleScript's text item delimiters to " "
 	set t to morceaux as text
