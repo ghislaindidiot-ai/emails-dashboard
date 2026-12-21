@@ -169,6 +169,10 @@
     <label class="check"><input type="checkbox" id="pingRefresh"> <span>Demander à Make de relever Gmail et Outlook (bouton « Actualiser » et relève automatique ci-dessous)</span></label>
     <div class="row"><button class="btn small" id="testHookBtn">📡 Tester le webhook</button></div>
     <hr>
+    <label for="pontUrl">Pont Yahoo (adresse Google Apps Script)</label>
+    <input type="url" id="pontUrl" placeholder="https://script.google.com/macros/s/…/exec?cle=…">
+    <div class="hint">Les actions Lu / Corbeille / Spam des emails Yahoo passent par ce pont, puis sont exécutées par l'app « PontYahoo » de votre Mac (sans consommer de crédits Make).</div>
+    <hr>
     <label for="pingEvery">Relève automatique de Gmail et Outlook</label>
     <div class="row" style="margin-top:0">
       <select id="pingEvery" class="btn">
@@ -222,6 +226,7 @@
   const KEY_PING = "dashEmails.pingRefresh";
   const KEY_PING_EVERY = "dashEmails.pingEvery";
   const KEY_LAST_PING = "dashEmails.lastPing";
+  const KEY_PONT = "dashEmails.pontYahoo";
   const MANUAL_GAP_MIN = 10; // anti-clic répété : 10 min mini entre deux relèves manuelles
   const store = {
     get(k, def){ try{ const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); }catch(e){ return def; } },
@@ -533,6 +538,11 @@
 
   $("clearFlagsBtn").onclick = () => { flags.clear(); updateBar(); render(); };
 
+  async function sendToPont(fields){
+    const url = store.get(KEY_PONT, "");
+    await fetch(url, { method:"POST", mode:"no-cors", body:new URLSearchParams(fields) });
+  }
+
   async function sendToMake(fields){
     const url = store.get(KEY_HOOK, "");
     // Requête « simple » (formulaire) : Make la reçoit même depuis un fichier ouvert en local.
@@ -556,7 +566,13 @@
     if (mode === "demo"){
       if (!confirm("Mode démo : les actions sont simulées.\n\n" + summary)) return;
     } else {
-      if (!store.get(KEY_HOOK, "")){
+      const needHook = jobs.some(j => j.e.box !== "yahoo");
+      const needPont = jobs.some(j => j.e.box === "yahoo");
+      if (needPont && !store.get(KEY_PONT, "")){
+        alert("Pour agir sur vos emails Yahoo, collez d'abord l'adresse du pont Yahoo dans Paramètres.");
+        openSettings(); return;
+      }
+      if (needHook && !store.get(KEY_HOOK, "")){
         alert("Pour agir sur vos vraies boîtes, collez d'abord l'adresse du webhook Make dans Paramètres (voir le guide, étape 7).");
         openSettings(); return;
       }
@@ -569,7 +585,8 @@
     for (const j of jobs){
       try{
         if (mode !== "demo"){
-          await sendToMake({ action:j.action, boite:LABELS[j.e.box], id:j.e.id, expediteur:j.e.from, objet:j.e.subject });
+          const fields = { action:j.action, boite:LABELS[j.e.box], id:j.e.id, expediteur:j.e.from, objet:j.e.subject };
+          if (j.e.box === "yahoo") await sendToPont(fields); else await sendToMake(fields);
         }
         sentKeys.add(j.key);
       }catch(err){ failed++; sentKeys.delete(j.key); }
@@ -579,7 +596,7 @@
     store.set(KEY_DONE, [...done]);
     updateBar(); render();
     if (failed) toast("⚠️ " + failed + " action(s) non envoyée(s) : vérifiez votre connexion internet.");
-    else toast(mode === "demo" ? "Démo : " + n + " action(s) simulée(s)" : n + " action(s) envoyée(s) à Make ✓");
+    else toast(mode === "demo" ? "Démo : " + n + " action(s) simulée(s)" : n + " action(s) envoyée(s) ✓");
   };
 
   // ---------- Filtres et recherche ----------
@@ -598,6 +615,7 @@
     $("csvUrl").value = store.get(KEY_URL, "");
     $("autoRefresh").value = String(store.get(KEY_AUTO, 0));
     $("hookUrl").value = store.get(KEY_HOOK, "");
+    $("pontUrl").value = store.get(KEY_PONT, "");
     $("pingRefresh").checked = !!store.get(KEY_PING, true);
     $("pingEvery").value = String(store.get(KEY_PING_EVERY, 120));
     $("doneInfo").textContent = done.size ? done.size + " email(s) masqué(s) sur cet ordinateur." : "Aucun email masqué pour le moment.";
@@ -621,7 +639,10 @@
     const hook = $("hookUrl").value.trim();
     if (hook && !/^https:\/\/hook\.[a-z0-9.]*make\.com\//i.test(hook) && !confirm("L'adresse du webhook ne ressemble pas à un webhook Make (https://hook.….make.com/…). L'utiliser quand même ?")) return;
     store.set(KEY_URL, url);
+    const pont = $("pontUrl").value.trim();
+    if (pont && !/^https:\/\/script\.google\.com\/macros\//i.test(pont) && !confirm("L'adresse du pont Yahoo ne ressemble pas à une adresse Google Apps Script (https://script.google.com/macros/…). L'utiliser quand même ?")) return;
     store.set(KEY_HOOK, hook);
+    store.set(KEY_PONT, pont);
     store.set(KEY_PING, $("pingRefresh").checked);
     store.set(KEY_PING_EVERY, +$("pingEvery").value);
     store.set(KEY_AUTO, +$("autoRefresh").value);
