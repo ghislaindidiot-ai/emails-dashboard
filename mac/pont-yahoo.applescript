@@ -18,14 +18,33 @@ on idle
 	return MINUTES * 60
 end idle
 
+-- Un clic sur l'icône PontYahoo du Dock lance une ronde tout de suite.
+on reopen
+	my cycle()
+end reopen
+
 on cycle()
+	my noter("début de ronde")
 	try
 		my faireActions()
+	on error msg
+		my noter("ERREUR actions : " & msg)
 	end try
 	try
 		my envoyerNonLus()
+	on error msg
+		my noter("ERREUR envoi : " & msg)
 	end try
+	my noter("fin de ronde")
 end cycle
+
+-- Journal : ~/Library/Application Support/PontYahoo/journal.txt (les 200 dernières lignes)
+on noter(t)
+	try
+		set f to my dossierReglages() & "journal.txt"
+		do shell script "echo \"$(date '+%d/%m %H:%M:%S') \"" & quoted form of (t as text) & " >> " & quoted form of f & "; tail -n 200 " & quoted form of f & " > " & quoted form of (f & ".tmp") & " && mv " & quoted form of (f & ".tmp") & " " & quoted form of f
+	end try
+end noter
 
 -- ---------- Réglage ----------
 on dossierReglages()
@@ -104,6 +123,7 @@ on faireActions()
 			set act to text item 1 of l
 			set ident to text item 2 of l
 			set AppleScript's text item delimiters to ""
+			my noter("action " & act & " sur " & ident)
 			try
 				tell application "Mail"
 					set m to first message of ib whose message id is ident
@@ -116,6 +136,9 @@ on faireActions()
 						if spam is not missing value then move m to spam
 					end if
 				end tell
+				my noter("  -> fait")
+			on error msg
+				my noter("  -> ECHEC : " & msg)
 			end try
 		end if
 	end repeat
