@@ -160,7 +160,6 @@
     <div class="hint">Colonnes attendues (ligne 1) : <code>Boite</code>, <code>Expediteur</code>, <code>Objet</code>, <code>Date</code>, <code>Extrait</code>, <code>ID</code> — et en option <code>Lien</code>.</div>
     <div class="row">
       <button class="btn primary" id="saveBtn">💾 Enregistrer et actualiser</button>
-      <button class="btn" id="demoBtn">🎭 Revenir au mode démo</button>
     </div>
     <hr>
     <label for="hookUrl">Webhook du scénario Make principal</label>
@@ -657,7 +656,6 @@
       toast("Test envoyé : vérifiez dans Make que le webhook l'a bien reçu.");
     }catch(e){ alert("Envoi impossible : vérifiez l'adresse du webhook et votre connexion internet."); }
   };
-  $("demoBtn").onclick = () => { store.set(KEY_URL, ""); closeSettings(); load(); toast("Mode démo activé"); };
   $("resetDoneBtn").onclick = () => {
     if (!done.size) return;
     if (!confirm("Réafficher les " + done.size + " email(s) marqué(s) comme traité(s) ?")) return;
