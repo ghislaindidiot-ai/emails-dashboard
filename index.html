@@ -342,7 +342,15 @@
   }
 
   // ---------- Liens vers la messagerie ----------
+  // Sur téléphone/tablette, Yahoo s'ouvre dans l'app Yahoo Mail (le site mobile de Yahoo
+  // refuse souvent de s'afficher dans la fenêtre intégrée de l'app « Mes emails »).
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IS_ANDROID = /Android/i.test(navigator.userAgent);
   function openLink(e){
+    if (e.box === "yahoo"){
+      if (IS_IOS) return "ymail://";
+      if (IS_ANDROID) return "intent://#Intent;package=com.yahoo.mobile.client.android.mail;S.browser_fallback_url=" + encodeURIComponent("https://mail.yahoo.com/") + ";end";
+    }
     if (/^https?:\/\//i.test(e.link)) return e.link;
     const real = e.id && !String(e.id).startsWith("demo-") && !String(e.id).includes("|");
     if (e.box === "gmail") return real ? "https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(e.id) : "https://mail.google.com/mail/u/0/#inbox";
@@ -411,7 +419,7 @@
               <input type="checkbox" data-flag="${a}" data-key="${esc(doneKey(e))}" ${(flags.get(doneKey(e))||{})[a] ? "checked" : ""}>${a === "lu" ? "👁 Lu" : a === "corbeille" ? "🗑 Corbeille" : "⚠ Spam"}</label>`).join("")}
           </div>
           <button class="btn small" data-done="${esc(doneKey(e))}">✓ Marquer comme traité</button>
-          <a class="btn small" href="${esc(openLink(e))}" target="_blank" rel="noopener">↗ Ouvrir dans ${LABELS[e.box]}</a>
+          <a class="btn small" href="${esc(openLink(e))}" ${/^https?:/i.test(openLink(e)) ? 'target="_blank" rel="noopener"' : ''}>↗ Ouvrir dans ${LABELS[e.box]}</a>
         </div>
       </article>`).join("");
   }
