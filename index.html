@@ -70,7 +70,7 @@
   .badge.outlook{background:var(--outlook-bg);color:var(--outlook)}
   .mail .from{font-weight:600;font-size:14px}
   .mail .subject{font-size:15px;margin-top:1px}
-  .mail .preview{color:var(--muted);font-size:13.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mail .preview{color:var(--muted);font-size:13.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   .mail .date{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
   .mail .actions{grid-column:2 / 4;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
   .flags{display:flex;gap:6px;flex-wrap:wrap;margin-right:6px;padding-right:12px;border-right:1px solid var(--line)}
@@ -336,7 +336,7 @@
       if (seen.has(key)) return; // anti-doublon
       seen.add(key);
       out.push({ box, from:get(ix.from) || "(expéditeur inconnu)", subject:get(ix.subject) || "(sans objet)",
-        date:parseDate(get(ix.date)), rawDate:get(ix.date), preview:get(ix.preview), id, link:get(ix.link) });
+        date:parseDate(get(ix.date)), rawDate:get(ix.date), preview:get(ix.preview).replace(/[\s\u00a0\u200b-\u200d\ufffc]+/g," ").trim(), id, link:get(ix.link) });
     });
     return out;
   }

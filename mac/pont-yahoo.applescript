@@ -173,7 +173,7 @@ on envoyerNonLus()
 			set extrait to ""
 			try
 				set contenu to content of m
-				if (length of contenu) > 200 then set contenu to text 1 thru 200 of contenu
+				if (length of contenu) > 600 then set contenu to text 1 thru 600 of contenu
 				set extrait to contenu
 			end try
 			set ident to message id of m
